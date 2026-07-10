@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>يوميات الخباز - برنامج الولاء</title>
+    <!-- خطوط جوجل (تطابق الهوية) -->
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+    <!-- إطار عمل Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#dc9aab',   /* الوردي */
+                        primaryDark: '#c98396',
+                        secondary: '#feeab6', /* الكريمي/الأصفر */
+                    },
+                    fontFamily: {
+                        sans: ['Tajawal', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { 
+            background-color: #feeab6;
+            background-image: radial-gradient(#dc9aab 0.7px, transparent 0.7px);
+            background-size: 25px 25px;
+        }
+        .glass-card {
+            background: #ffffff;
+            border-radius: 24px;
+            box-shadow: 0 15px 35px rgba(220, 154, 171, 0.25);
+        }
+        /* تأثيرات العداد الدائري */
+        .circular-chart {
+            display: block;
+            margin: 0 auto;
+            max-width: 80%;
+            max-height: 250px;
+        }
+        .circle-bg {
+            fill: none;
+            stroke: #fdf2f5;
+            stroke-width: 2.5;
+        }
+        .circle {
+            fill: none;
+            stroke-width: 2.5;
+            stroke-linecap: round;
+            transition: stroke-dasharray 1s ease-out;
+        }
+        .hidden { display: none !important; }
+        .nav-btn.active { background-color: white; color: #dc9aab; font-weight: bold; border-radius: 12px; }
+    </style>
+</head>
+<body class="text-gray-800 min-h-screen flex flex-col font-sans">
+
+    <!-- شريط العنوان والشعار (مدمج كود SVG ليعمل بدون صور) -->
+    <header class="bg-primary text-white pt-10 pb-6 rounded-b-[40px] shadow-lg relative z-10">
+        <div class="container mx-auto px-4 text-center">
+            
+            <!-- الشعار المبرمج SVG -->
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" class="w-24 h-24 mx-auto mb-3 text-white drop-shadow-md">
+                <!-- القوس الخارجي -->
+                <path d="M 25 80 L 25 45 A 25 25 0 0 1 75 45 L 75 80 Z" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/>
+                <line x1="22" y1="80" x2="78" y2="80" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+                <!-- المثلث السفلي -->
+                <polygon points="50,62 43,80 57,80" fill="currentColor" />
+                <!-- البذور / الطاحونة -->
+                <ellipse cx="40" cy="40" rx="4" ry="9" transform="rotate(-45 40 40)" fill="currentColor" />
+                <ellipse cx="60" cy="40" rx="4" ry="9" transform="rotate(45 60 40)" fill="currentColor" />
+                <ellipse cx="40" cy="56" rx="4" ry="9" transform="rotate(45 40 56)" fill="currentColor" />
+                <ellipse cx="60" cy="56" rx="4" ry="9" transform="rotate(-45 60 56)" fill="currentColor" />
+            </svg>
+            
+            <h1 class="text-4xl font-black tracking-wide">يوميّات الخبّاز</h1>
+            <p class="text-xs mt-1 text-white font-bold opacity-90 tracking-[0.2em]" dir="ltr">YAWMEYAT KHABBAZ</p>
+        </div>
+    </header>
+
+    <div class="container mx-auto px-4 py-6 max-w-lg flex-grow">
+        
+        <!-- أزرار التنقل الرئيسية -->
+        <div class="flex justify-center mb-6 bg-primaryDark/20 p-1 rounded-2xl">
+            <button onclick="switchView('client-login')" id="nav-client" class="nav-btn active flex-1 py-3 text-center text-primaryDark transition-all duration-300">حساب العميل</button>
+            <button onclick="switchView('cashier')" id="nav-cashier" class="nav-btn flex-1 py-3 text-center text-primaryDark transition-all duration-300">الكاشير</button>
+        </div>
+
+        <!-- التنبيهات -->
+        <div id="alert-box" class="hidden p-4 mb-4 rounded-xl shadow-sm text-center font-bold text-md transition-all duration-300 bg-green-50 text-green-700 border border-green-200"></div>
+
+        <!-- 1. واجهة دخول العميل -->
+        <div id="client-login-section" class="glass-card p-8 text-center">
+            <h2 class="text-2xl font-bold mb-2 text-gray-800">أهلاً بك في نظام الولاء</h2>
+            <p class="text-gray-500 mb-6 text-sm">أدخل رقم جوالك لعرض نقاطك ومكافآتك</p>
+            
+            <input type="tel" id="loginPhoneInput" placeholder="05XXXXXXXX" 
+                   class="w-full px-5 py-4 mb-4 text-xl border-2 border-gray-100 rounded-xl focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/20 text-center transition-all bg-gray-50" dir="ltr">
+                   
+            <button onclick="loginClient()" class="w-full bg-primary hover:bg-primaryDark text-white font-bold py-4 px-4 rounded-xl transition duration-300 text-xl shadow-md hover:shadow-lg">
+                تسجيل الدخول / إنشاء حساب
+            </button>
+        </div>
+
+        <!-- 2. لوحة تحكم العميل (تطابق التصميم) -->
+        <div id="client-dashboard-section" class="hidden glass-card p-6 relative overflow-hidden">
+            <!-- زر الخروج -->
+            <button onclick="switchView('client-login')" class="absolute top-4 left-4 text-gray-400 hover:text-red-500 text-sm font-bold">خروج</button>
+            
+            <!-- العداد الدائري -->
+            <div class="text-center mt-4">
+                <svg viewBox="0 0 36 36" class="circular-chart primary">
+                    <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                    <path class="circle stroke-primary" stroke-dasharray="0, 100" id="points-circle" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                    <text x="18" y="14" class="text-[4px] font-bold fill-gray-800" text-anchor="middle">نقاطك</text>
+                    <text x="18" y="22" id="display-points" class="text-[10px] font-black fill-primary" text-anchor="middle">0</text>
+                    <text x="18" y="26" class="text-[3px] font-bold fill-gray-500" text-anchor="middle">Loyalty Points</text>
+                </svg>
+                <div class="bg-primary/10 text-primary font-bold py-2 px-4 rounded-full inline-block mt-4 text-sm" id="points-remaining">
+                    -- نقطة متبقية للمكافأة التالية
+                </div>
+            </div>
+
+            <!-- المكافآت المتاحة -->
+            <div class="mt-8">
+                <h3 class="text-center font-bold text-xl mb-4 text-gray-800">Available Rewards</h3>
+                <div class="grid grid-cols-3 gap-3">
+                    <!-- مكافأة 1 -->
+                    <div class="bg-white border border-gray-100 rounded-xl p-3 text-center shadow-sm flex flex-col justify-between">
+                        <div class="text-3xl mb-2">☕</div>
+                        <div class="text-xs font-bold text-gray-800 mb-2">قهوة مجانية</div>
+                        <button onclick="redeemReward('قهوة مجانية', 50)" class="bg-primary/80 hover:bg-primary text-white text-[10px] font-bold py-1.5 rounded-lg w-full transition">استبدال</button>
+                    </div>
+                    <!-- مكافأة 2 -->
+                    <div class="bg-white border border-gray-100 rounded-xl p-3 text-center shadow-sm flex flex-col justify-between">
+                        <div class="text-3xl mb-2">🥐</div>
+                        <div class="text-xs font-bold text-gray-800 mb-2">كرواسون مجاني</div>
+                        <button onclick="redeemReward('كرواسون مجاني', 100)" class="bg-primary/80 hover:bg-primary text-white text-[10px] font-bold py-1.5 rounded-lg w-full transition">استبدال</button>
+                    </div>
+                    <!-- مكافأة 3 -->
+                    <div class="bg-white border border-gray-100 rounded-xl p-3 text-center shadow-sm flex flex-col justify-between">
+                        <div class="text-3xl mb-2">🍰</div>
+                        <div class="text-xs font-bold text-gray-800 mb-2">خصم 15%</div>
+                        <button onclick="redeemReward('خصم 15%', 150)" class="bg-primary/80 hover:bg-primary text-white text-[10px] font-bold py-1.5 rounded-lg w-full transition">استبدال</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- آخر النشاطات -->
+            <div class="mt-8">
+                <h3 class="text-right font-bold text-xl mb-4 text-gray-800">آخر النشاطات</h3>
+                <div id="activity-list" class="space-y-3">
+                    <!-- سيتم تعبئة النشاطات هنا برمجياً -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. واجهة الكاشير (لإضافة النقاط) -->
+        <div id="cashier-section" class="hidden glass-card p-8 border-t-8 border-primary">
+            <h2 class="text-2xl font-bold mb-6 text-center text-primary">تسجيل نقاط لعميل</h2>
+            
+            <div class="mb-4">
+                <label class="block text-gray-600 mb-2 font-bold text-sm">رقم جوال العميل:</label>
+                <input type="tel" id="cashierPhoneInput" placeholder="05XXXXXXXX" 
+                       class="w-full px-4 py-3 text-lg border-2 border-gray-100 rounded-xl focus:outline-none focus:border-primary text-center bg-gray-50" dir="ltr">
+            </div>
+            
+            <div class="mb-6">
+                <label class="block text-gray-600 mb-2 font-bold text-sm">عدد النقاط المكتسبة (الزيارة = 10 نقاط عادةً):</label>
+                <div class="flex gap-2">
+                    <button onclick="document.getElementById('pointsToAdd').value = 10" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold py-2 rounded-lg">+10</button>
+                    <button onclick="document.getElementById('pointsToAdd').value = 15" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold py-2 rounded-lg">+15</button>
+                    <input type="number" id="pointsToAdd" value="10" class="w-20 px-2 py-2 text-center border-2 border-gray-100 rounded-lg focus:border-primary font-bold">
+                </div>
+            </div>
+
+            <button onclick="addPoints()" class="w-full bg-primary hover:bg-primaryDark text-white font-bold py-4 rounded-xl transition duration-300 text-xl shadow-md">
+                إضافة النقاط للمحفظة 💸
+            </button>
+        </div>
+
+    </div>
+
+    <!-- كود التشغيل (JavaScript) -->
+    <script>
+        // إعداد قاعدة البيانات المحلية
+        let customers = JSON.parse(localStorage.getItem('baker_loyalty_data_v2')) || {};
+        let currentLoggedInPhone = null;
+
+        // دالة التنبيهات
+        function showAlert(msg, isSuccess = true) {
+            const box = document.getElementById('alert-box');
+            box.innerHTML = msg;
+            box.className = `p-4 mb-4 rounded-xl shadow-sm text-center font-bold text-md transition-all duration-300 ${isSuccess ? 'bg-green-50 text-green-700 border border-green-200' : 'bg-red-50 text-red-700 border border-red-200'}`;
+            box.classList.remove('hidden');
+            setTimeout(() => { box.classList.add('hidden'); }, 3000);
+        }
+
+        // الحصول على تاريخ اليوم منسقاً
+        function getTodayDate() {
+            const date = new Date();
+            const months = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+            return `${date.getDate()} ${months[date.getMonth()]}`;
+        }
+
+        // حفظ البيانات
+        function saveData() {
+            localStorage.setItem('baker_loyalty_data_v2', JSON.stringify(customers));
+        }
+
+        // التأكد من وجود العميل أو إنشائه
+        function initCustomer(phone) {
+            if (!customers[phone]) {
+                customers[phone] = { points: 0, history: [] };
+            }
+        }
+
+        // --- وظائف الكاشير ---
+        function addPoints() {
+            const phone = document.getElementById('cashierPhoneInput').value.trim();
+            const points = parseInt(document.getElementById('pointsToAdd').value);
+
+            if (!phone || phone.length < 9) return showAlert('الرجاء إدخال رقم جوال صحيح', false);
+            if (isNaN(points) || points <= 0) return showAlert('الرجاء إدخال عدد نقاط صحيح', false);
+
+            initCustomer(phone);
+            customers[phone].points += points;
+            
+            // إضافة للسجل
+            customers[phone].history.unshift({ date: getTodayDate(), action: `كسب ${points} نقطة`, type: 'gain' });
+            if(customers[phone].history.length > 5) customers[phone].history.pop(); // الاحتفاظ بآخر 5 نشاطات فقط
+
+            saveData();
+            showAlert(`✅ تم إضافة ${points} نقطة للعميل بنجاح`);
+            document.getElementById('cashierPhoneInput').value = '';
+        }
+
+        // --- وظائف العميل ---
+        function loginClient() {
+            const phone = document.getElementById('loginPhoneInput').value.trim();
+            if (!phone || phone.length < 9) return showAlert('الرجاء إدخال رقم جوال صحيح', false);
+
+            initCustomer(phone);
+            saveData();
+            currentLoggedInPhone = phone;
+            
+            updateClientDashboard();
+            
+            document.getElementById('client-login-section').classList.add('hidden');
+            document.getElementById('client-dashboard-section').classList.remove('hidden');
+        }
+
+        function updateClientDashboard() {
+            const data = customers[currentLoggedInPhone];
+            
+            // تحديث النقاط الدائرية
+            const maxPointsGoal = 150; // اعلى هدف للمكافأة
+            const pointsDisplay = document.getElementById('display-points');
+            pointsDisplay.textContent = data.points;
+            
+            // تحريك الدائرة (النسبة المئوية)
+            const percentage = Math.min((data.points / maxPointsGoal) * 100, 100);
+            setTimeout(() => {
+                document.getElementById('points-circle').setAttribute('stroke-dasharray', `${percentage}, 100`);
+            }, 100);
+
+            // حساب النقاط المتبقية (لأقرب مكافأة)
+            let remaining = 0;
+            if (data.points < 50) remaining = 50 - data.points;
+            else if (data.points < 100) remaining = 100 - data.points;
+            else if (data.points < 150) remaining = 150 - data.points;
+            
+            const remainingTxt = document.getElementById('points-remaining');
+            if(remaining > 0) {
+                remainingTxt.innerHTML = `<span class="text-gray-800">${remaining}</span> نقطة متبقية للمكافأة التالية`;
+            } else {
+                remainingTxt.innerHTML = `🎉 رائع! أنت تمتلك نقاطاً تؤهلك لأكبر مكافأة`;
+            }
+
+            // تحديث سجل النشاطات
+            const activityBox = document.getElementById('activity-list');
+            activityBox.innerHTML = '';
+            if (data.history.length === 0) {
+                activityBox.innerHTML = '<p class="text-sm text-gray-400 text-center py-2">لا يوجد نشاطات سابقة.</p>';
+            } else {
+                data.history.forEach(item => {
+                    const colorClass = item.type === 'gain' ? 'text-green-600' : 'text-primary';
+                    activityBox.innerHTML += `
+                        <div class="flex justify-between items-center border-b border-gray-100 pb-2">
+                            <span class="text-sm text-gray-500 font-bold">${item.date}:</span>
+                            <span class="text-sm font-bold ${colorClass}">${item.action}</span>
+                        </div>
+                    `;
+                });
+            }
+        }
+
+        function redeemReward(rewardName, cost) {
+            const data = customers[currentLoggedInPhone];
+            
+            if (data.points < cost) {
+                showAlert(`عذراً، تحتاج إلى ${cost} نقطة لاستبدال هذه المكافأة`, false);
+                return;
+            }
+
+            if (confirm(`هل أنت متأكد من استبدال ${cost} نقطة بـ "${rewardName}"؟ (يرجى إظهار هذه الشاشة للكاشير)`)) {
+                data.points -= cost;
+                data.history.unshift({ date: getTodayDate(), action: `استبدال ${rewardName}`, type: 'redeem' });
+                if(data.history.length > 5) data.history.pop();
+                
+                saveData();
+                updateClientDashboard();
+                showAlert('🎉 تم استبدال المكافأة بنجاح!');
+            }
+        }
+
+        // --- نظام التبديل بين الواجهات ---
+        function switchView(view) {
+            // إخفاء كل الواجهات
+            document.getElementById('client-login-section').classList.add('hidden');
+            document.getElementById('client-dashboard-section').classList.add('hidden');
+            document.getElementById('cashier-section').classList.add('hidden');
+            
+            // إعادة ضبط الأزرار
+            document.getElementById('nav-client').classList.remove('active');
+            document.getElementById('nav-cashier').classList.remove('active');
+
+            if (view === 'client-login') {
+                document.getElementById('client-login-section').classList.remove('hidden');
+                document.getElementById('nav-client').classList.add('active');
+                currentLoggedInPhone = null; // تسجيل خروج
+                document.getElementById('loginPhoneInput').value = '';
+                document.getElementById('points-circle').setAttribute('stroke-dasharray', `0, 100`);
+            } else if (view === 'cashier') {
+                document.getElementById('cashier-section').classList.remove('hidden');
+                document.getElementById('nav-cashier').classList.add('active');
+            }
+        }
+    </script>
+</body>
+</html>
